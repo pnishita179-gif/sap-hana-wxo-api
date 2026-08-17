@@ -1,0 +1,93 @@
+import os
+from fastapi import FastAPI, Header, HTTPException
+from dotenv import load_dotenv
+from hdbcli import dbapi
+
+load_dotenv()
+
+app = FastAPI(title="SAP HANA WXO API")
+
+HANA_HOST = os.getenv("HANA_HOST")
+HANA_PORT = int(os.getenv("HANA_PORT", "443"))
+HANA_USER = os.getenv("HANA_USER")
+HANA_PASSWORD = os.getenv("HANA_PASSWORD")
+API_KEY = os.getenv("API_KEY")
+
+
+
+def check_api_key(x_api_key):
+    if x_api_key != API_KEY:
+        raise HTTPException(status_code=401, detail="Invalid API key")
+
+
+def get_connection():
+    return dbapi.connect(
+        address=HANA_HOST,
+        port=HANA_PORT,
+        user=HANA_USER,
+        password=HANA_PASSWORD,
+    )
+
+
+@app.get("/health")
+def health(x_api_key: str = Header(alias="X-API-Key")):
+    check_api_key(x_api_key)
+    return {"status": "API is running"}
+
+
+@app.get("/customers")
+def get_customers(x_api_key: str = Header(alias="X-API-Key")):
+    check_api_key(x_api_key)
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT CUSTOMER_ID, CUSTOMER_NAME, CITY, INDUSTRY
+        FROM WXO_DEMO.CUSTOMERS
+    """)
+
+    rows = cursor.fetchall()
+    cursor.close()
+    conn.close()
+
+    customers = []
+    for row in rows:
+        customers.append({
+            "customer_id": row[0],
+            "customer_name": row[1],
+            "city": row[2],
+            "industry": row[3]
+        })
+
+    return {"customers": customers}
+
+
+@app.get("/orders")
+def get_orders(x_api_key: str = Header(alias="X-API-Key")):
+    check_api_key(x_api_key)
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT ORDER_ID, CUSTOMER_ID, ORDER_DATE, AMOUNT, STATUS, DESCRIPTION
+        FROM WXO_DEMO.ORDERS
+    """)
+
+    rows = cursor.fetchall()
+    cursor.close()
+    conn.close()
+
+    orders = []
+    for row in rows:
+        orders.append({
+            "order_id": row[0],
+            "customer_id": row[1],
+            "order_date": str(row[2]),
+            "amount": float(row[3]),
+            "status": row[4],
+            "description": row[5]
+        })
+
+    return {"orders": orders}
