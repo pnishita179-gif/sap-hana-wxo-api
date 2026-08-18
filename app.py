@@ -1,32 +1,29 @@
 import os
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Depends, HTTPException, Security
+from fastapi.security import APIKeyHeader
 from dotenv import load_dotenv
 from hdbcli import dbapi
 
 load_dotenv()
 
-app = FastAPI(
-    title="SAP HANA WXO API",
-    description="API for accessing SAP HANA Cloud data",
-    version="1.0.0",
-    servers=[
-        {
-            "url": "https://sap-hana-wxo-api.onrender.com"
-        }
-    ]
-)
+app = FastAPI(title="SAP HANA WXO API")
 
 HANA_HOST = os.getenv("HANA_HOST")
-HANA_PORT = int(os.getenv("HANA_PORT", "443"))
+HANA_PORT = int(os.getenv("HANA_PORT"))
 HANA_USER = os.getenv("HANA_USER")
 HANA_PASSWORD = os.getenv("HANA_PASSWORD")
 API_KEY = os.getenv("API_KEY")
 
+# This makes FastAPI emit a proper OpenAPI "securitySchemes" block,
+# which watsonx Orchestrate needs in order to detect the tool as
+# "API Key" auth (instead of "No Auth") and let you attach a connection.
+api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
 
 
-def check_api_key(x_api_key):
+def check_api_key(x_api_key: str = Security(api_key_header)):
     if x_api_key != API_KEY:
         raise HTTPException(status_code=401, detail="Invalid API key")
+    return x_api_key
 
 
 def get_connection():
@@ -37,20 +34,17 @@ def get_connection():
         password=HANA_PASSWORD,
         encrypt=True,
         sslValidateCertificate=True,
-        connectTimeout=30000,
+        connectTimeout=20,
     )
 
 
 @app.get("/health")
-def health(x_api_key: str = Header(alias="X-API-Key")):
-    check_api_key(x_api_key)
+def health(_: str = Depends(check_api_key)):
     return {"status": "API is running"}
 
 
 @app.get("/customers")
-def get_customers(x_api_key: str = Header(alias="X-API-Key")):
-    check_api_key(x_api_key)
-
+def get_customers(_: str = Depends(check_api_key)):
     conn = get_connection()
     cursor = conn.cursor()
 
@@ -76,9 +70,7 @@ def get_customers(x_api_key: str = Header(alias="X-API-Key")):
 
 
 @app.get("/orders")
-def get_orders(x_api_key: str = Header(alias="X-API-Key")):
-    check_api_key(x_api_key)
-
+def get_orders(_: str = Depends(check_api_key)):
     conn = get_connection()
     cursor = conn.cursor()
 
