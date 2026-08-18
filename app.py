@@ -22,14 +22,14 @@ def check_api_key(x_api_key):
 
 def get_connection():
     return dbapi.connect(
-    address=HANA_HOST,
-    port=HANA_PORT,
-    user=HANA_USER,
-    password=HANA_PASSWORD,
-    encrypt=True,
-    sslValidateCertificate=True,
-    connectTimeout=20,
-)
+        address=HANA_HOST,
+        port=HANA_PORT,
+        user=HANA_USER,
+        password=HANA_PASSWORD,
+        encrypt=True,
+        sslValidateCertificate=True,
+        connectTimeout=30000,
+    )
 
 
 @app.get("/health")
