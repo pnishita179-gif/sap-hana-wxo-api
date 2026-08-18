@@ -5,7 +5,16 @@ from hdbcli import dbapi
 
 load_dotenv()
 
-app = FastAPI(title="SAP HANA WXO API")
+app = FastAPI(
+    title="SAP HANA WXO API",
+    description="API for accessing SAP HANA Cloud data",
+    version="1.0.0",
+    servers=[
+        {
+            "url": "https://sap-hana-wxo-api.onrender.com"
+        }
+    ]
+)
 
 HANA_HOST = os.getenv("HANA_HOST")
 HANA_PORT = int(os.getenv("HANA_PORT", "443"))
