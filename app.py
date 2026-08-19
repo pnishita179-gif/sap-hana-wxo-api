@@ -9,7 +9,7 @@ load_dotenv()
 app = FastAPI(title="SAP HANA WXO API")
 
 HANA_HOST = os.getenv("HANA_HOST")
-HANA_PORT = int(os.getenv("HANA_PORT"))
+HANA_PORT = int(os.getenv("HANA_PORT", "443"))
 HANA_USER = os.getenv("HANA_USER")
 HANA_PASSWORD = os.getenv("HANA_PASSWORD")
 API_KEY = os.getenv("API_KEY")
@@ -34,7 +34,7 @@ def get_connection():
         password=HANA_PASSWORD,
         encrypt=True,
         sslValidateCertificate=True,
-        connectTimeout=20,
+        connectTimeout=30000,
     )
 
 
