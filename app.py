@@ -1,17 +1,32 @@
 import os
 from fastapi import FastAPI, Depends, HTTPException, Security
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import APIKeyHeader
 from dotenv import load_dotenv
 from hdbcli import dbapi
 
 load_dotenv()
 
-app = FastAPI(title="SAP HANA WXO API")
+app = FastAPI(
+    title="SAP HANA WXO API",
+    version="0.1.0",
+    servers=[
+        {"url": "https://sap-hana-wxo-api.onrender.com"}
+    ]
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 HANA_HOST = os.getenv("HANA_HOST")
 HANA_PORT = int(os.getenv("HANA_PORT", "443"))
 HANA_USER = os.getenv("HANA_USER")
 HANA_PASSWORD = os.getenv("HANA_PASSWORD")
+
 API_KEY = os.getenv("API_KEY")
 
 # This makes FastAPI emit a proper OpenAPI "securitySchemes" block,
